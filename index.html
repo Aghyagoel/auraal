@@ -756,7 +756,7 @@ footer { background: var(--ch); padding: 72px 48px 32px; }
 
 <script>
 // ─── CONFIG ───
-const ANTHROPIC_API_KEY = 'YOUR_API_KEY_HERE'; // Replace with your Anthropic API key
+// API calls routed through secure serverless proxy at /api/chat
 
 const AURAAL_SYSTEM = `You are the AURAAL AI assistant, a knowledgeable and warm guide to the AURAAL brand and the Tejas Ritual. AURAAL is a luxury Ayurvedic copper wellness brand for the corporate/tech generation. Respond with warmth, intelligence, and in a tone that matches a high-end wellness brand — thoughtful, not salesy.
 
@@ -891,28 +891,23 @@ async function sendChat() {
 
   try {
     let reply = '';
-    if (ANTHROPIC_API_KEY === 'YOUR_API_KEY_HERE') {
-      reply = getOfflineReply(msg);
-    } else {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-20250514',
-          max_tokens: 300,
-          system: AURAAL_SYSTEM,
-          messages: chatHistory
-        })
-      });
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: chatHistory })
+    });
+    if (res.ok) {
       const data = await res.json();
-      reply = data.content?.[0]?.text || 'Something went wrong. Please try again.';
+      reply = data.reply || getOfflineReply(msg);
+    } else {
+      reply = getOfflineReply(msg);
     }
     chatHistory.push({ role: 'assistant', content: reply });
     document.getElementById('typingIndicator')?.remove();
     appendMsg('bot', reply);
   } catch (err) {
     document.getElementById('typingIndicator')?.remove();
-    appendMsg('bot', 'I\'m having trouble connecting right now. Please email hello@auraal.com and we\'ll help you directly.');
+    appendMsg('bot', getOfflineReply(msg));
   }
 }
 
